@@ -4,7 +4,7 @@
 
 ### [▶ Play it now](https://git-appu.github.io/FlyChip/)
 
-[![A small yellow drone flying through rings in a living room](docs/flight.gif)](https://git-appu.github.io/FlyChip/)
+<a href="https://git-appu.github.io/FlyChip/"><img src="docs/flight.gif" width="720" alt="A small yellow drone flying through rings in a living room"></a>
 
 ## Play in 30 seconds
 
@@ -13,7 +13,7 @@
 3. Scan the QR code with your phone. There is no app and no sign-up.
 4. Press **Take off**, fly the 8 rings and land on the yellow pad.
 
-![The phone remote: two round sticks, Take off and STOP](docs/phone.jpg)
+<img src="docs/phone.jpg" width="380" alt="The phone remote: two round sticks, Take off and STOP">
 
 No phone nearby? Use the keyboard: `Space` takes off and lands, the arrows move, `W` `S` go up and down, `A` `D` turn, `X` stops the motors.
 
