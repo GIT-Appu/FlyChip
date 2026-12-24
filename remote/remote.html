@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>FlyChip</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{height:100%;overflow:hidden;background:#eef2ef;color:#14211d;font:500 16px/1.35 system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto 1fr auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:10px}
+#top{display:flex;align-items:center;gap:12px}#dot{width:14px;height:14px;border-radius:50%;background:#c2412d;flex:none}#msg{flex:1;min-height:1.35em}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#pads{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;justify-items:center;min-height:0}
+.pad{position:relative;width:min(42vw,58vh,300px);aspect-ratio:1;border-radius:50%;background:#dbe4df;border:2px solid #b9c8c1}
+.pad i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:#0d5c50}
+.pad b{position:absolute;font-size:13px;font-weight:600;color:#4c5f58}.pad b:nth-of-type(1){top:7px;left:0;right:0;text-align:center}.pad b:nth-of-type(2){bottom:7px;left:0;right:0;text-align:center}.pad b:nth-of-type(3){left:9px;top:calc(50% - 9px)}.pad b:nth-of-type(4){right:9px;top:calc(50% - 9px)}
+#btn{display:grid;grid-template-columns:2fr 1fr;gap:12px}button{font:600 18px system-ui,sans-serif;height:58px;border:0;border-radius:14px;color:#fff;background:#0d5c50}button:disabled{background:#a9b8b1}#stop{background:#c2412d}
+</style></head><body>
+<div id="top"><span id="dot"></span><span id="msg" role="status">Connecting to the drone…</span><span class="num" id="h"></span><span class="num" id="v"></span></div>
+<div id="pads"><div class="pad" id="L"><b>up</b><b>down</b><b>turn</b><b>turn</b><i></i></div><div class="pad" id="R"><b>forward</b><b>back</b><b>left</b><b>right</b><i></i></div></div>
+<div id="btn"><button id="go" disabled>Take off</button><button id="stop">STOP</button></div>
+<script>
+const $=i=>document.getElementById(i);let ws,seq=0,p=-1,me=1,pulse=0,until=0,stop=0,last=0;const s={L:[0,0],R:[0,0]};
+function pad(id){const e=$(id),k=e.querySelector('i');let t=null;const set=(x,y)=>{const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}s[id]=[x,y];k.style.transform=`translate(${x*85}%,${-y*85}%)`};
+ const mv=c=>{const r=e.getBoundingClientRect();set((c.clientX-r.left-r.width/2)/(r.width*.33),-(c.clientY-r.top-r.height/2)/(r.height*.33))};
+ e.onpointerdown=c=>{if(t===null){t=c.pointerId;e.setPointerCapture(t);mv(c)}};e.onpointermove=c=>{if(c.pointerId===t)mv(c)};
+ e.onpointerup=e.onpointercancel=e.onlostpointercapture=c=>{if(c.pointerId===t){t=null;set(0,0)}}}
+pad('L');pad('R');
+const press=b=>{pulse=b;until=Date.now()+300;try{navigator.vibrate(20)}catch(e){}};
+$('go').onclick=()=>press(p===2?1:2);$('stop').onpointerdown=()=>{stop=1};$('stop').onpointerup=$('stop').onpointercancel=()=>setTimeout(()=>stop=0,300);
+const soft=x=>{const a=Math.abs(x);return a<.1?0:Math.sign(x)*Math.min(1,(a-.1)/.9)**1.4};
+function packet(){const q=v=>Math.round(soft(v)*100)&255,b=new Uint8Array(8);b[0]=165;b[1]=seq=(seq+1)&255;b[2]=q(s.R[0]);b[3]=q(s.R[1]);b[4]=q(s.L[0]);b[5]=q(s.L[1]);b[6]=(Date.now()<until?pulse:0)|(stop?4:0);b[7]=b.slice(0,7).reduce((a,c)=>a+c,0)&255;return b}
+function show(j){p=j.p;me=j.me;last=Date.now();const fly=p>=3&&p<=5;$('msg').textContent=me?j.t:'Someone else is flying. STOP still works.';$('dot').style.background=p===2||fly?'#1f8a4c':p===0?'#2f6fb3':'#c2412d';$('h').textContent=fly?j.h.toFixed(1)+' m':'';$('v').textContent=Math.round(Math.max(0,Math.min(1,(j.v-3.4)/.75))*100)+'%';
+ $('go').textContent=fly?'Land':'Take off';$('go').disabled=!me||!(p===2||p===3||p===4)}
+function open(){ws=new WebSocket('ws://'+location.host+'/ws');ws.binaryType='arraybuffer';ws.onmessage=e=>show(JSON.parse(e.data));ws.onclose=()=>setTimeout(open,500)}
+open();setInterval(()=>{if(ws.readyState===1&&ws.bufferedAmount<64)ws.send(packet());if(Date.now()-last>1500&&last){$('msg').textContent='Lost the drone. It will hover, then land by itself.';$('dot').style.background='#c2412d';$('go').disabled=true}},20);
+document.onvisibilitychange=()=>{if(document.hidden){s.L=[0,0];s.R=[0,0]}};document.oncontextmenu=e=>e.preventDefault();
+</script></body></html>

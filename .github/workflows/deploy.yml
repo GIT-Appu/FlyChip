@@ -1,0 +1,37 @@
+name: Test and publish the game
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start-refusal, heading and flight tests
+        run: |
+          mkdir -p build
+          clang -O2 -w -o build/preflight sim/test_preflight.c flight/flight.c -lm && ./build/preflight
+          clang -O2 -w -o build/heading sim/test_heading.c flight/flight.c -lm && ./build/heading
+          sh sim/run.sh 100
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: sh tools/build.sh
+      - name: Fly the compiled game
+        run: node tools/test.js
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: dist }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - { id: d, uses: actions/deploy-pages@v4 }
